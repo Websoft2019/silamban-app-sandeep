@@ -1,36 +1,38 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-import 'package:scoring_game/model/All_Campaign/all_campaign_provider.dart';
-import 'package:scoring_game/providers/auth_provider.dart';
-import 'package:scoring_game/view/login_screen.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+import 'package:scoring_game/core/di/service_locator.dart';
+import 'package:scoring_game/core/router/app_router.dart';
+import 'package:scoring_game/features/auth/presentation/auth_cubit.dart';
+import 'package:scoring_game/features/campaigns/presentation/campaign_cubit.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await setupLocator();
   SharedPreferences prefs = await SharedPreferences.getInstance();
-  runApp(MyApp(prefs: prefs));
+  final router = buildRouter();
+  runApp(MyApp(prefs: prefs, router: router));
 }
 
 class MyApp extends StatelessWidget {
   final SharedPreferences prefs;
+  final GoRouter router;
 
-  const MyApp({required this.prefs, super.key});
+  const MyApp({required this.prefs, required this.router, super.key});
 
   @override
   Widget build(BuildContext context) {
-    // String? campaignId = prefs.getString('campaignId');
-    return MultiProvider(
+    return MultiBlocProvider(
       providers: [
-        ChangeNotifierProvider<AuthProvider>(
-            create: (context) => AuthProvider()),
-        ChangeNotifierProvider<CampaignProvider>(
-            create: (context) => CampaignProvider()),
+        BlocProvider<AuthCubit>(create: (_) => sl<AuthCubit>()),
+        BlocProvider<CampaignCubit>(
+            create: (_) => sl<CampaignCubit>()..loadCampaigns()),
       ],
-      child: MaterialApp(
+      child: MaterialApp.router(
         debugShowCheckedModeBanner: false,
         title: 'Silambaam',
-        // home: Campaign_Solo_UI(campaignId: campaignId ?? ''),
-        home: LoginPage(),
+        routerConfig: router,
       ),
     );
   }
